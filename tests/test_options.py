@@ -1280,6 +1280,27 @@ def test_missing_envvar(runner):
 
 
 @pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        ([], "Missing option '--port' (env var: 'MYAPP_PORT')."),
+        (
+            ["--port", "bad"],
+            "Invalid value for '--port' (env var: 'MYAPP_PORT'):",
+        ),
+    ],
+)
+def test_envvar_auto_prefix_error_hint(runner, args, expected):
+    @click.command(context_settings={"auto_envvar_prefix": "MYAPP"})
+    @click.option("--port", type=int, required=True, show_envvar=True)
+    def cli(port):
+        click.echo(port)
+
+    result = runner.invoke(cli, args)
+    assert result.exit_code == 2
+    assert f"Error: {expected}" in result.output
+
+
+@pytest.mark.parametrize(
     ("envvar", "expected"),
     [
         ("UNITS", "'--units' (env var: 'UNITS')"),
